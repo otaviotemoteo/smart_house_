@@ -1,0 +1,38 @@
+# --- Secrets / environment ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Personal notes (never pushed)
+LEARNING_ROADMAP.md
+SUGGESTED_LINKEDIN_POSTS.md
+
+# --- Go (apps/backend) ---
+apps/backend/bin/
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# --- Node (apps/frontend) ---
+node_modules/
+apps/frontend/dist/
+apps/frontend/.env
+npm-debug.log*
+yarn-error.log*
+
+# --- PlatformIO (apps/firmware) ---
+.pio/
+.pioenvs/
+.piolibdeps/
+# Real firmware config holds Wi-Fi/MQTT credentials — only config.h.example is committed
+apps/firmware/include/config.h
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
