@@ -14,7 +14,7 @@ backend:
 
 # Run frontend
 frontend:
-	cd apps/frontend && npm run dev
+	cd apps/frontend && bun run dev
 
 # Flash firmware to the ESP32
 firmware:
@@ -44,7 +44,7 @@ test:
 # Lint
 lint:
 	cd apps/backend && golangci-lint run
-	cd apps/frontend && npm run lint
+	cd apps/frontend && bun run lint
 
 # Clean builds
 clean:
