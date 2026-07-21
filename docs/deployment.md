@@ -313,7 +313,7 @@ journalctl -u smarthome -f                # live logs
 
 ```bash
 cd apps/frontend
-VITE_API_URL=https://YOUR_DOMAIN VITE_WS_URL=wss://YOUR_DOMAIN/ws npm run build
+VITE_API_URL=https://YOUR_DOMAIN VITE_WS_URL=wss://YOUR_DOMAIN/ws bun run build
 scp -r dist/* ubuntu@TAILSCALE_IP:/tmp/frontend/
 ```
 
