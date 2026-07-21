@@ -16,7 +16,7 @@ import (
 
 	"github.com/otaviotemoteo/smarthome/apps/backend/internal/database"
 	"github.com/otaviotemoteo/smarthome/apps/backend/internal/model"
-	ws "github.com/otaviotemoteo/smarthome/apps/backend/internal/websocket"
+	"github.com/otaviotemoteo/smarthome/apps/backend/internal/websocket"
 )
 
 // Store is the slice of the data layer the handlers need. Declared here (at the
@@ -39,7 +39,7 @@ type Handler struct {
 }
 
 // NewRouter assembles the Gin engine with all middleware and routes.
-func NewRouter(store Store, publisher Publisher, hub *ws.Hub, corsOrigin string) *gin.Engine {
+func NewRouter(store Store, publisher Publisher, hub *websocket.Hub, corsOrigin string) *gin.Engine {
 	h := &Handler{store: store, publisher: publisher}
 
 	r := gin.New()
@@ -54,7 +54,7 @@ func NewRouter(store Store, publisher Publisher, hub *ws.Hub, corsOrigin string)
 	}
 
 	// The hub speaks plain net/http; gin.WrapF adapts it into the router.
-	r.GET("/ws", gin.WrapF(ws.ServeWS(hub, corsOrigin)))
+	r.GET("/ws", gin.WrapF(websocket.ServeWS(hub, corsOrigin)))
 
 	return r
 }
