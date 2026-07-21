@@ -144,7 +144,7 @@ smarthome/
 
 **Software:**
 - Go 1.22+
-- Node.js 20+ (LTS)
+- Bun 1.1+ (frontend package manager + script runner)
 - Docker + Docker Compose
 - PlatformIO CLI (for firmware) or Arduino IDE
 - mosquitto-clients (for manual testing)
@@ -191,8 +191,8 @@ make run
 
 ```bash
 cd apps/frontend
-npm install
-npm run dev
+bun install
+bun run dev
 # Dashboard at http://localhost:5173
 ```
 
