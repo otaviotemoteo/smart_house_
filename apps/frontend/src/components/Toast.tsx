@@ -10,9 +10,12 @@ interface ToastProps {
 export function Toast({ message }: ToastProps) {
   if (!message) return null;
   return (
+    // inset-x-4 + w-fit + mx-auto: centered like before, but on narrow screens
+    // long messages wrap inside the viewport instead of overflowing it.
+    // pointer-events-none so a toast never blocks a tap on the cards below it.
     <div
       role="alert"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-lg bg-red-600 px-4 py-2 text-sm text-white shadow-lg"
+      className="pointer-events-none fixed inset-x-4 bottom-6 mx-auto w-fit max-w-full rounded-lg bg-red-600 px-4 py-2 text-sm text-white shadow-lg"
     >
       {message}
     </div>
