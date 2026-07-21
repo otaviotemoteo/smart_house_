@@ -20,12 +20,23 @@ import (
 	"github.com/otaviotemoteo/smarthome/apps/backend/internal/database"
 	"github.com/otaviotemoteo/smarthome/apps/backend/internal/handler"
 	"github.com/otaviotemoteo/smarthome/apps/backend/internal/mqtt"
-	ws "github.com/otaviotemoteo/smarthome/apps/backend/internal/websocket"
+	"github.com/otaviotemoteo/smarthome/apps/backend/internal/websocket"
 )
 
 // shutdownTimeout is how long in-flight HTTP requests get to finish once a
 // termination signal arrives.
 const shutdownTimeout = 10 * time.Second
+
+// Compile-time proof that the concrete types satisfy the interfaces they are
+// injected as in run(). Lives in the composition root because the interfaces
+// are declared at their consumers, which the implementing packages must not
+// import (it would cycle). A mismatch fails the build here, not at runtime.
+var (
+	_ handler.Store     = (*database.Store)(nil)
+	_ handler.Publisher = (*mqtt.Client)(nil)
+	_ mqtt.StateStore   = (*database.Store)(nil)
+	_ mqtt.Broadcaster  = (*websocket.Hub)(nil)
+)
 
 func main() {
 	// All real work lives in run() so its deferred cleanups execute before the
@@ -63,8 +74,14 @@ func run() error {
 	store := database.NewStore(pool)
 
 	// --- websocket hub: single goroutine owning all dashboard connections ---
-	hub := ws.NewHub()
-	go hub.Run(ctx)
+	// hubDone makes the goroutine's exit observable (no fire-and-forget):
+	// shutdown below waits until the hub has closed every client.
+	hub := websocket.NewHub()
+	hubDone := make(chan struct{})
+	go func() {
+		hub.Run(ctx)
+		close(hubDone)
+	}()
 
 	// --- mqtt: subscribes to state confirmations, feeds store + hub ---
 	mq := mqtt.New(cfg.MQTTBrokerURL(), cfg.MQTTClientID, store, hub)
@@ -106,6 +123,10 @@ func run() error {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("http shutdown: %w", err)
 	}
+
+	// The signal context is already cancelled, so the hub is unwinding —
+	// wait for it to finish closing client connections before exiting.
+	<-hubDone
 
 	slog.Info("shutdown complete")
 	return nil
