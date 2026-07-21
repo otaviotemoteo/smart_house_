@@ -1,0 +1,36 @@
+// Device configuration TEMPLATE.
+//
+//   cp include/config.h.example include/config.h   ← then edit config.h
+//
+// config.h is gitignored: it holds Wi-Fi and MQTT credentials that must never
+// reach a public repository. This .example file is the committed documentation
+// of every value the firmware needs.
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// --- Wi-Fi ---
+#define WIFI_SSID     "your-wifi-name"
+#define WIFI_PASSWORD "your-wifi-password"
+
+// --- MQTT broker ---
+// Local dev: your computer's LAN IP (the machine running docker compose).
+// Production: the VPS domain (see docs/deployment.md).
+#define MQTT_BROKER   "192.168.0.100"
+#define MQTT_PORT     1883
+// Leave user/password empty for the anonymous local broker; production
+// Mosquitto requires real credentials (docs/deployment.md).
+#define MQTT_USER     ""
+#define MQTT_PASSWORD ""
+
+// --- Device identity (builds the MQTT topics casa/{ROOM}/{DEVICE_ID}/...) ---
+#define DEVICE_ID     "luz"
+#define ROOM          "demo"
+
+// --- Hardware pins ---
+// GPIO wired to the relay module's IN pin.
+#define RELAY_PIN      26
+// Built-in LED (GPIO 2 on most ESP32 dev boards) — connection status indicator.
+#define STATUS_LED_PIN 2
+
+#endif // CONFIG_H
