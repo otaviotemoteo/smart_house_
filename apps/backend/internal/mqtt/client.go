@@ -29,6 +29,10 @@ const (
 	// opTimeout bounds a single publish/subscribe/DB write so a dead broker or
 	// database never blocks a goroutine forever.
 	opTimeout = 5 * time.Second
+
+	// disconnectQuiesceMs is how long Disconnect waits for in-flight messages
+	// to flush before closing the connection.
+	disconnectQuiesceMs = 250
 )
 
 // StateStore persists confirmed device states (implemented by database.Store).
@@ -104,16 +108,16 @@ func (c *Client) Connect() error {
 	return nil
 }
 
-// Disconnect closes the connection gracefully, giving in-flight messages 250ms
-// to flush. Called during server shutdown.
+// Disconnect closes the connection gracefully, giving in-flight messages a
+// short quiesce period to flush. Called during server shutdown.
 func (c *Client) Disconnect() {
-	c.paho.Disconnect(250)
+	c.paho.Disconnect(disconnectQuiesceMs)
 }
 
 // Publish sends a command payload to a topic at QoS 1. Used by the toggle
 // handler with topics like casa/demo/luz/cmd and payloads "on"/"off".
 func (c *Client) Publish(topic, payload string) error {
-	token := c.paho.Publish(topic, qosAtLeastOnce, false, payload)
+	token := c.paho.Publish(topic, qosAtLeastOnce, false /* retained */, payload)
 	if !token.WaitTimeout(opTimeout) {
 		return fmt.Errorf("publish to %s: timed out after %s", topic, opTimeout)
 	}
