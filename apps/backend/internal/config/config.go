@@ -59,7 +59,7 @@ func Load() (*Config, error) {
 // DatabaseDSN builds the Postgres connection URL. url.URL handles escaping, so
 // passwords with special characters survive intact.
 // sslmode=disable is deliberate: Postgres is always local to the backend
-// (docker-compose in dev, same VM in production — see docs/deployment.md).
+// (docker-compose in dev, same VM in production — see docs/DEPLOYMENT.md).
 func (c *Config) DatabaseDSN() string {
 	u := url.URL{
 		Scheme:   "postgres",

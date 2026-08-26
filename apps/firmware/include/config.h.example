@@ -15,16 +15,16 @@
 
 // --- MQTT broker ---
 // Local dev: your computer's LAN IP (the machine running docker compose).
-// Production: the VPS domain (see docs/deployment.md).
+// Production: the VPS domain (see docs/DEPLOYMENT.md).
 #define MQTT_BROKER   "192.168.0.100"
 #define MQTT_PORT     1883
 // Leave user/password empty for the anonymous local broker; production
-// Mosquitto requires real credentials (docs/deployment.md).
+// Mosquitto requires real credentials (docs/DEPLOYMENT.md).
 #define MQTT_USER     ""
 #define MQTT_PASSWORD ""
 
-// --- Device identity (builds the MQTT topics casa/{ROOM}/{DEVICE_ID}/...) ---
-#define DEVICE_ID     "luz"
+// --- Device identity (builds the MQTT topics home/{ROOM}/{DEVICE_ID}/...) ---
+#define DEVICE_ID     "light"
 #define ROOM          "demo"
 
 // --- Hardware pins ---

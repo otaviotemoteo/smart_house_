@@ -5,7 +5,7 @@
 run:
 	go run ./cmd/server
 
-# Build the production binary (deployed via scp + systemd, see docs/deployment.md)
+# Build the production binary (deployed via scp + systemd, see docs/DEPLOYMENT.md)
 build:
 	go build -o bin/server ./cmd/server
 

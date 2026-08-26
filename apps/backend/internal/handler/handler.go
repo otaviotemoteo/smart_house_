@@ -91,7 +91,7 @@ func corsMiddleware(origin string) gin.HandlerFunc {
 }
 
 // health implements GET /api/health: 200 when the database answers a ping,
-// 503 while it is down (per the error strategy in docs/architecture.md).
+// 503 while it is down (per the error strategy in docs/ARCHITECTURE.md).
 func (h *Handler) health(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 	defer cancel()
@@ -136,7 +136,7 @@ func (h *Handler) toggleDevice(c *gin.Context) {
 	}
 
 	command := device.Toggle()
-	topic := fmt.Sprintf("casa/%s/%s/cmd", device.Room, device.Device)
+	topic := fmt.Sprintf("home/%s/%s/cmd", device.Room, device.Device)
 	if err := h.publisher.Publish(topic, command); err != nil {
 		slog.Error("publish command failed", "topic", topic, "error", err)
 		c.JSON(http.StatusBadGateway, gin.H{"error": "mqtt broker unavailable"})

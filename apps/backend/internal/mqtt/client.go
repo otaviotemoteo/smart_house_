@@ -1,6 +1,6 @@
 // Package mqtt bridges the broker and the rest of the backend: it listens for
-// device state confirmations on casa/+/+/state and publishes commands to
-// casa/{room}/{device}/cmd. It talks to the other layers only through small
+// device state confirmations on home/+/+/state and publishes commands to
+// home/{room}/{device}/cmd. It talks to the other layers only through small
 // interfaces, so it depends on neither the database nor the websocket package.
 package mqtt
 
@@ -20,7 +20,7 @@ import (
 const (
 	// stateTopicFilter matches every device's confirmation topic; the two `+`
 	// wildcards are room and device, extracted per message in the handler.
-	stateTopicFilter = "casa/+/+/state"
+	stateTopicFilter = "home/+/+/state"
 
 	// QoS 1 (at-least-once): relay commands and state confirmations must not be
 	// silently dropped on a flaky home network.
@@ -60,7 +60,7 @@ type Client struct {
 
 // New builds a client wired to the given store and hub.
 //
-// Reconnection strategy (per docs/architecture.md): paho's AutoReconnect retries
+// Reconnection strategy (per docs/ARCHITECTURE.md): paho's AutoReconnect retries
 // with exponential backoff — starting at 1s, doubling up to MaxReconnectInterval
 // — and ConnectRetry applies the same persistence to the initial connect, so the
 // backend survives booting before the broker is up.
@@ -115,7 +115,7 @@ func (c *Client) Disconnect() {
 }
 
 // Publish sends a command payload to a topic at QoS 1. Used by the toggle
-// handler with topics like casa/demo/luz/cmd and payloads "on"/"off".
+// handler with topics like home/demo/light/cmd and payloads "on"/"off".
 func (c *Client) Publish(topic, payload string) error {
 	token := c.paho.Publish(topic, qosAtLeastOnce, false /* retained */, payload)
 	if !token.WaitTimeout(opTimeout) {
@@ -130,7 +130,7 @@ func (c *Client) Publish(topic, payload string) error {
 // handleStateMessage processes one confirmation from a device:
 // parse → persist → broadcast. Errors are logged and dropped, never fatal —
 // a failed DB write must not take down the MQTT flow (see error strategy in
-// docs/architecture.md).
+// docs/ARCHITECTURE.md).
 func (c *Client) handleStateMessage(_ paho.Client, msg paho.Message) {
 	// Room and device come from the topic — it is what the broker actually
 	// routed, so it is authoritative over whatever the payload claims.

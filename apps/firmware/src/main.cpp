@@ -15,10 +15,10 @@
 #include "config.h"
 
 // Topics are assembled at compile time from the identity in config.h:
-// adjacent string literals concatenate, so "casa/" "demo" "/luz/cmd" becomes
+// adjacent string literals concatenate, so "home/" "demo" "/light/cmd" becomes
 // one constant — zero RAM used at runtime.
-#define TOPIC_CMD   "casa/" ROOM "/" DEVICE_ID "/cmd"
-#define TOPIC_STATE "casa/" ROOM "/" DEVICE_ID "/state"
+#define TOPIC_CMD   "home/" ROOM "/" DEVICE_ID "/cmd"
+#define TOPIC_STATE "home/" ROOM "/" DEVICE_ID "/state"
 // Broker client ids must be unique — derive one from the device identity.
 #define MQTT_CLIENT_ID "esp32-" ROOM "-" DEVICE_ID
 
@@ -34,11 +34,11 @@ unsigned long lastBlinkMs = 0;
 bool ledOn = false;
 
 // Pacing for MQTT reconnect attempts — one try every 5s, not a tight loop
-// (per the error strategy in docs/architecture.md).
+// (per the error strategy in docs/ARCHITECTURE.md).
 unsigned long lastMqttAttemptMs = 0;
 const unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
 
-// Publishes the current relay state as {"device":"luz","state":"on"}.
+// Publishes the current relay state as {"device":"light","state":"on"}.
 void publishState() {
   JsonDocument doc;
   doc["device"] = DEVICE_ID;
@@ -105,7 +105,7 @@ bool connectMqtt() {
 
   bool ok;
   if (strlen(MQTT_USER) > 0) {
-    // Production broker with authentication (docs/deployment.md).
+    // Production broker with authentication (docs/DEPLOYMENT.md).
     ok = mqttClient.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASSWORD);
   } else {
     // Anonymous local dev broker (mosquitto.conf allows it).

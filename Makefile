@@ -32,10 +32,10 @@ dev: infra
 
 # Simulate the ESP32 via MQTT (toggle light)
 sim-on:
-	mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"on"}'
+	mosquitto_pub -h localhost -t "home/demo/light/state" -m '{"device":"light","state":"on"}'
 
 sim-off:
-	mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"off"}'
+	mosquitto_pub -h localhost -t "home/demo/light/state" -m '{"device":"light","state":"off"}'
 
 # Tests
 test:

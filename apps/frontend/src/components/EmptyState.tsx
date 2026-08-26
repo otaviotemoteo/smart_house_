@@ -104,7 +104,7 @@ export function EmptyState({ wsConnected }: EmptyStateProps) {
 
       <p className="mt-4 text-xs text-slate-400">
         The card will appear here instantly — no reload. A real ESP32 shows up the
-        same way when it publishes to <code className="text-slate-300">casa/…/state</code>.
+        same way when it publishes to <code className="text-slate-300">home/…/state</code>.
       </p>
     </div>
   );

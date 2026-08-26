@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DeviceState } from '../types/device';
 
-// Reconnect backoff: 1s → 2s → 4s → 8s → capped at 10s (docs/architecture.md).
+// Reconnect backoff: 1s → 2s → 4s → 8s → capped at 10s (docs/ARCHITECTURE.md).
 const INITIAL_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 10000;
 
