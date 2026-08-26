@@ -1,548 +1,115 @@
-# 🏠 Smart Home
+# Smart Home
 
-End-to-end home automation system: from the microcontroller to production deployment.
+A dashboard for the lights and switches in my own house. Open it on a phone,
+see what is on, tap a switch, and a relay on the other side of the city clicks.
+Nothing here was bought as a smart device: the parts are a microcontroller, a
+relay and a lamp that was already on the wall.
 
-**ESP32 → MQTT → Go Backend → PostgreSQL → React Frontend → VPS (Oracle Cloud)**
-
----
-
-## Overview
-
-Personal demo project covering the entire stack of a real IoT system:
-embedded firmware, MQTT communication, REST + WebSocket API in Go,
-persistence in PostgreSQL, and a React dashboard — all hosted on a VPS
-on Oracle Cloud Free Tier.
-
-The user accesses the dashboard from the browser (or phone), clicks a toggle,
-and a physical LED/relay connected to the ESP32 turns on or off in real time.
+**In one sentence:** you leave the house, remember you left a light on, open a
+page on your phone, and turn it off.
 
 ---
 
-## Architecture
+## What it's for
 
-```
-┌───────────┐       ┌──────────────┐       ┌──────────────┐
-│  Frontend │◄─WS──►│   Backend    │◄─────►│  PostgreSQL   │
-│  (React)  │─HTTP─►│   (Go/Gin)   │       │  (Docker)     │
-└───────────┘       └──────┬───────┘       └──────────────┘
-                           │
-                      MQTT pub/sub
-                           │
-                    ┌──────┴───────┐
-                    │  Mosquitto   │
-                    │  (Broker)    │
-                    └──────┬───────┘
-                           │
-                      MQTT pub/sub
-                           │
-                    ┌──────┴───────┐
-                    │    ESP32     │
-                    │  (Firmware)  │
-                    │   + Relay    │
-                    │   + LED      │
-                    └──────────────┘
-```
+The usual way to get this is to buy the ecosystem. New bulbs that only talk to
+one brand's hub, a voice assistant in the living room, and an account with a
+company that now knows when you go to bed. It costs money every time you want to
+automate one more thing, and the day the vendor discontinues the hub your lamps
+go back to being lamps. This is the other way: a microcontroller wired to a relay
+in line with the lamp already on the wall, reporting to a server I run. A second
+light means a second board.
 
-**Complete flow:**
+The trade is that access is a network, not an account. There is no sign-up page
+and no password, because there is no user table. You reach the dashboard by being
+on my private network, and you get on that network because I added your device to
+it. So I cannot send a guest a link, and granting access is something I do
+outside the app. In exchange the public internet never reaches the dashboard at
+all, and there is no login, session, password reset or account recovery to build,
+get wrong or maintain. For one household that is a good trade. For anything with
+real users it would not be.
 
-1. User clicks the toggle on the frontend
-2. Frontend makes a POST to the backend API
-3. Backend publishes an MQTT message on the device's topic
-4. Mosquitto routes the message to the ESP32
-5. ESP32 triggers the relay (turns LED on/off)
-6. ESP32 publishes the updated state back via MQTT
-7. Backend receives the confirmation, saves it to PostgreSQL
-8. Backend notifies the frontend via WebSocket
-9. Dashboard updates in real time
+The second trade is smaller and more visible: the switch refuses to lie. When you
+tap it, the card flips right away, then says **waiting for device** until the
+hardware itself confirms it moved. An app that flips the switch and assumes feels
+faster. This one is occasionally slower and always right, which matters more when
+the question is whether you actually turned off the stove light.
 
----
+## What you actually do with it
 
-## Tech Stack
+**Once, per device.** Wire a board to a relay, put your Wi-Fi and the broker
+address in its config file, and flash it. There is no screen where you register
+the device. The first time it reports its state, it appears on the dashboard,
+grouped under its room, and the database row is created by that first message.
+Removing a device is unplugging it.
 
-| Layer | Technology | Rationale |
-|--------|-----------|---------------|
-| Firmware | Arduino/C++ | Mature ecosystem for ESP32, stable MQTT libraries |
-| Broker | Mosquitto | Market standard for MQTT, lightweight, easy to configure |
-| Backend | Go + Gin | Performance, single binary, great for concurrency (MQTT + WS + HTTP) |
-| Database | PostgreSQL | Robust, free, works well on a low-resource VPS |
-| Frontend | React + Vite | Fast to prototype, hot reload, optimized build |
-| Infra | Oracle Cloud Free Tier | Permanently free VM (ARM 1 OCPU, 6GB RAM) |
-| CI/CD | GitHub Actions | Integrated with the repo, free for public repos |
-| Proxy | Nginx | Reverse proxy + serves static files + SSL termination |
-| SSL | Let's Encrypt (Certbot) | Free, automatic HTTPS |
+**Every day, for two seconds.** Open the dashboard. Every device is a card with
+its name, its room, whether it is on, and how long ago that changed. Tap the
+switch. That is the whole interaction, and it is designed for one thumb on a
+phone that is already in your hand while you walk away from the door.
 
----
+**Whenever something looks wrong.** The header carries a dot: green Online means
+the live connection is open and what you are looking at is current, red Offline
+means it is not and the page is showing you the last thing it knew. A card that
+sits on **waiting for device** is telling you the command went out and the
+hardware has not answered, which is a different problem from the page being
+stale, and the difference is worth being able to see.
 
-## Monorepo Structure
+## The ideas behind it
 
-```
-smarthome/
-├── .github/
-│   └── workflows/
-│       ├── backend.yml          # Lint + build + test for Go
-│       ├── frontend.yml         # Lint + build for React
-│       └── firmware.yml         # Firmware lint (arduino-cli)
-│
-├── apps/
-│   ├── backend/
-│   │   ├── cmd/
-│   │   │   └── server/
-│   │   │       └── main.go      # Entrypoint
-│   │   ├── internal/
-│   │   │   ├── config/          # Env vars, configuration
-│   │   │   ├── database/        # PostgreSQL connection + queries
-│   │   │   ├── handler/         # HTTP handlers (Gin)
-│   │   │   ├── mqtt/            # MQTT client + listener
-│   │   │   ├── model/           # Structs (DeviceState, etc.)
-│   │   │   └── websocket/       # Hub + WS broadcast
-│   │   ├── go.mod
-│   │   ├── go.sum
-│   │   └── Makefile
-│   │
-│   ├── frontend/
-│   │   ├── src/
-│   │   │   ├── components/
-│   │   │   │   ├── DeviceCard.tsx
-│   │   │   │   ├── Dashboard.tsx
-│   │   │   │   └── StatusIndicator.tsx
-│   │   │   ├── hooks/
-│   │   │   │   └── useWebSocket.ts
-│   │   │   ├── services/
-│   │   │   │   └── api.ts       # HTTP calls
-│   │   │   ├── types/
-│   │   │   │   └── device.ts
-│   │   │   ├── App.tsx
-│   │   │   └── main.tsx
-│   │   ├── package.json
-│   │   ├── tsconfig.json
-│   │   ├── vite.config.ts
-│   │   └── tailwind.config.js
-│   │
-│   └── firmware/
-│       ├── src/
-│       │   └── main.cpp         # ESP32 code
-│       ├── include/
-│       │   └── config.h         # Wi-Fi SSID, broker IP, topics
-│       └── platformio.ini       # PlatformIO config (build, board, libs)
-│
-├── docs/
-│   ├── architecture.md          # Technical decisions and ADRs
-│   ├── api.md                   # Documented endpoints
-│   ├── mqtt-topics.md           # MQTT topics and payloads
-│   └── deployment.md            # VPS deployment guide
-│
-├── docker-compose.yml           # Local dev: Postgres + Mosquitto
-├── .env.example                 # Environment variable template
-├── Makefile                     # Monorepo root commands
-├── .gitignore
-└── README.md
-```
+- **The hardware is the source of truth, not the server.** The stored state
+  changes only when the device confirms the switch on its own topic, and a toggle
+  is answered with "accepted", never with "done", because at that moment the
+  server does not know. Everything else follows from refusing to guess about a
+  physical object.
+- **A device announces itself, and none of it needs hardware to run.** There is
+  no registration screen and no fixed device list: something publishing on the
+  right topic exists. The broker cannot tell a microcontroller from a laptop
+  either, so one terminal command exercises the entire path, which makes the
+  physical half the last thing you need rather than the first.
+- **State, not consumption.** It records what is on and when it changed. It does
+  not measure watts, because the hardware in the wall does not measure watts.
+
+## Who can use it
+
+Anyone whose device is on my private network, and nobody else. There is no
+registration, no roles and no per-user data: everyone on the network sees the
+same house and can operate the same switches, which is the correct model for a
+household and the wrong one for anything bigger. Adding a person means enrolling
+their device on the network, and removing them means removing it there. The
+server rejects everything else before it reaches the application at all.
+
+## Where the data goes
+
+Onto a small virtual machine that I rent, into a Postgres database that only I
+have the credentials to. One row per device, holding the room, the name, the
+current state and the moment it last changed. That is the whole schema. Nothing
+leaves that machine, nothing is sent to a manufacturer, and there is no cloud
+account attached to any of it.
 
 ---
 
-## Prerequisites
+## For developers
 
-**Software:**
-- Go 1.22+
-- Bun 1.1+ (frontend package manager + script runner)
-- Docker + Docker Compose
-- PlatformIO CLI (for firmware) or Arduino IDE
-- mosquitto-clients (for manual testing)
-
-**Hardware (for phase 4+):**
-- ESP32 dev board
-- 5V 1-channel relay module
-- LED + 330Ω resistor
-- Jumpers + breadboard
-
----
-
-## Quick Start
-
-### 1. Clone and configure
+| Document | What's in it |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, and the decision records behind each choice |
+| [`docs/SETUP.md`](docs/SETUP.md) | Prerequisites, running it locally, environment variables, troubleshooting |
+| [`docs/API.md`](docs/API.md) | REST endpoints and the WebSocket contract |
+| [`docs/MQTT_TOPICS.md`](docs/MQTT_TOPICS.md) | Topic schema, payloads, and simulating hardware |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | The VPS build: firewall, access control, systemd, Nginx, certificates |
+| [`docs/GO_STYLE.md`](docs/GO_STYLE.md) | Which Uber Go Style Guide rules apply where, and which were skipped |
 
 ```bash
-git clone https://github.com/your-username/smarthome.git
-cd smarthome
+git clone https://github.com/otaviotemoteo/smart_house_.git
+cd smart_house_
 cp .env.example .env
-# Edit .env with your settings
+docker compose up -d                        # Postgres + Mosquitto
+(cd apps/backend  && go mod download && make run)
+(cd apps/frontend && bun install && bun run dev)
+make sim-on                                 # pretend to be an ESP32
 ```
 
-### 2. Start local infrastructure
-
-```bash
-docker compose up -d
-```
-
-This starts:
-- **PostgreSQL** on port 5432
-- **Mosquitto** on port 1883 (MQTT) and 9001 (WebSocket)
-
-### 3. Start the backend
-
-```bash
-cd apps/backend
-go mod download
-make run
-# API running at http://localhost:8080
-```
-
-### 4. Start the frontend
-
-```bash
-cd apps/frontend
-bun install
-bun run dev
-# Dashboard at http://localhost:5173
-```
-
-### 5. Test without hardware (simulation via MQTT)
-
-```bash
-# In another terminal — simulate the ESP32 publishing state
-mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"on"}'
-
-# Watch the dashboard update in real time
-```
-
-### 6. Flash the firmware (once the hardware arrives)
-
-```bash
-cd apps/firmware
-# With PlatformIO:
-pio run --target upload --upload-port /dev/ttyUSB0
-pio device monitor
-```
-
----
-
-## Environment Variables
-
-```env
-# .env.example
-
-# PostgreSQL
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=smarthome
-DB_PASSWORD=smarthome_dev
-DB_NAME=smarthome
-
-# MQTT
-MQTT_BROKER=localhost
-MQTT_PORT=1883
-MQTT_CLIENT_ID=smarthome-backend
-
-# Backend
-API_PORT=8080
-CORS_ORIGIN=http://localhost:5173
-
-# Firmware (in config.h, not here)
-# WIFI_SSID, WIFI_PASSWORD, MQTT_BROKER_IP
-```
-
----
-
-## Docker Compose (Local Dev)
-
-```yaml
-# docker-compose.yml
-services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: smarthome
-      POSTGRES_PASSWORD: smarthome_dev
-      POSTGRES_DB: smarthome
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-
-  mosquitto:
-    image: eclipse-mosquitto:2
-    ports:
-      - "1883:1883"
-      - "9001:9001"
-    volumes:
-      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
-
-volumes:
-  pgdata:
-```
-
-```conf
-# mosquitto.conf
-listener 1883
-allow_anonymous true
-
-listener 9001
-protocol websockets
-```
-
----
-
-## Database Schema
-
-```sql
-CREATE TABLE device_states (
-    id          SERIAL PRIMARY KEY,
-    room        VARCHAR(50)  NOT NULL DEFAULT 'demo',
-    device      VARCHAR(100) NOT NULL,
-    state       VARCHAR(10)  NOT NULL CHECK (state IN ('on', 'off')),
-    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX idx_device_states_device ON device_states (device);
-CREATE INDEX idx_device_states_updated ON device_states (updated_at DESC);
-```
-
----
-
-## MQTT Topics
-
-| Topic | Direction | Payload | Description |
-|--------|---------|---------|-----------|
-| `casa/{room}/{device}/cmd` | Backend → ESP32 | `on` or `off` | Command to trigger the device |
-| `casa/{room}/{device}/state` | ESP32 → Backend | `{"device":"luz","state":"on"}` | State confirmation |
-
-**Example:**
-- Backend publishes `on` to `casa/demo/luz/cmd`
-- ESP32 receives it, triggers the relay, publishes `{"device":"luz","state":"on"}` to `casa/demo/luz/state`
-- Backend receives the confirmation, saves it to the DB, notifies via WebSocket
-
----
-
-## API Endpoints
-
-| Method | Route | Description |
-|--------|------|-----------|
-| `GET` | `/api/devices` | List all devices and their current states |
-| `GET` | `/api/devices/:id` | State of a specific device |
-| `POST` | `/api/devices/:id/toggle` | Toggle state (on→off, off→on) |
-| `GET` | `/api/health` | Health check |
-| `GET` | `/ws` | WebSocket — receive real-time updates |
-
-**Example response (GET /api/devices):**
-
-```json
-[
-  {
-    "id": 1,
-    "room": "demo",
-    "device": "luz",
-    "state": "on",
-    "updated_at": "2026-08-05T14:30:00Z"
-  }
-]
-```
-
----
-
-## GitHub Actions
-
-Three separate workflows with path filters (only runs when the relevant folder changes):
-
-### Backend (`backend.yml`)
-
-Trigger: push/PR that changes `apps/backend/**`
-
-```yaml
-name: Backend CI
-
-on:
-  push:
-    paths: ['apps/backend/**']
-  pull_request:
-    paths: ['apps/backend/**']
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.22'
-
-      - name: Download dependencies
-        working-directory: apps/backend
-        run: go mod download
-
-      - name: Lint
-        uses: golangci/golangci-lint-action@v6
-        with:
-          working-directory: apps/backend
-
-      - name: Build
-        working-directory: apps/backend
-        run: go build -o bin/server ./cmd/server
-
-      - name: Test
-        working-directory: apps/backend
-        run: go test ./... -v -cover
-```
-
-### Frontend (`frontend.yml`)
-
-Trigger: push/PR that changes `apps/frontend/**`
-
-```yaml
-name: Frontend CI
-
-on:
-  push:
-    paths: ['apps/frontend/**']
-  pull_request:
-    paths: ['apps/frontend/**']
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install dependencies
-        working-directory: apps/frontend
-        run: npm ci
-
-      - name: Lint
-        working-directory: apps/frontend
-        run: npm run lint
-
-      - name: Type check
-        working-directory: apps/frontend
-        run: npx tsc --noEmit
-
-      - name: Build
-        working-directory: apps/frontend
-        run: npm run build
-```
-
-### Firmware (`firmware.yml`)
-
-Trigger: push/PR that changes `apps/firmware/**`
-
-```yaml
-name: Firmware CI
-
-on:
-  push:
-    paths: ['apps/firmware/**']
-  pull_request:
-    paths: ['apps/firmware/**']
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.platformio
-          key: pio-${{ hashFiles('apps/firmware/platformio.ini') }}
-
-      - name: Install PlatformIO
-        run: pip install platformio
-
-      - name: Build firmware
-        working-directory: apps/firmware
-        run: pio run
-```
-
----
-
-## Makefile (Monorepo Root)
-
-```makefile
-.PHONY: dev infra stop backend frontend firmware test lint clean
-
-# Start local infra (Postgres + Mosquitto)
-infra:
-	docker compose up -d
-
-# Stop infra
-stop:
-	docker compose down
-
-# Run backend
-backend:
-	cd apps/backend && go run ./cmd/server
-
-# Run frontend
-frontend:
-	cd apps/frontend && npm run dev
-
-# Flash firmware to the ESP32
-firmware:
-	cd apps/firmware && pio run --target upload
-
-# Serial monitor for the ESP32
-monitor:
-	cd apps/firmware && pio device monitor
-
-# Run everything (infra + backend + frontend) — needs tmux or 3 open terminals
-dev: infra
-	@echo "Infra running. Open 2 terminals and run:"
-	@echo "  make backend"
-	@echo "  make frontend"
-
-# Simulate the ESP32 via MQTT (toggle light)
-sim-on:
-	mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"on"}'
-
-sim-off:
-	mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"off"}'
-
-# Tests
-test:
-	cd apps/backend && go test ./... -v -cover
-
-# Lint
-lint:
-	cd apps/backend && golangci-lint run
-	cd apps/frontend && npm run lint
-
-# Clean builds
-clean:
-	rm -rf apps/backend/bin
-	rm -rf apps/frontend/dist
-	cd apps/firmware && pio run --target clean
-```
-
----
-
-## Deployment (Summary)
-
-Full guide in `docs/deployment.md`. Summary:
-
-1. **VPS:** Oracle Cloud Free Tier — Ubuntu 22.04, 1 OCPU ARM, 6GB RAM
-2. **Security List:** Ports 22, 80, 443, 1883, 8080
-3. **Setup:** Go + Node + Docker + Nginx + Mosquitto + Certbot
-4. **Backend:** Build locally → `scp` the binary → systemd service
-5. **Frontend:** `npm run build` → copy `/dist` → Nginx serves the static files
-6. **Nginx:** Reverse proxy (`/` → frontend, `/api` → Go :8080, `/ws` → WebSocket)
-7. **SSL:** Certbot + Let's Encrypt → automatic HTTPS
-8. **Firmware:** Change the broker to the VPS domain, reflash
-
----
-
-## Roadmap
-
-- [x] Documentation and technical decisions
-- [ ] Monorepo + CI setup (GitHub Actions)
-- [ ] Local Docker Compose (Postgres + Mosquitto)
-- [ ] Go backend (MQTT listener + REST API + WebSocket)
-- [ ] React frontend (Dashboard + toggles + real-time)
-- [ ] Hardware assembly (ESP32 + relay + LED)
-- [ ] Firmware (Wi-Fi + MQTT + GPIO)
-- [ ] Local end-to-end test
-- [ ] Deploy to VPS (Oracle Cloud)
-- [ ] Domain + SSL
-- [ ] Production test (toggle from phone over 4G)
+ESP32 firmware in Arduino C++, Mosquitto as the broker, a single Go binary
+serving REST, WebSocket and the MQTT listener, PostgreSQL for state, and a React
+dashboard built with Vite.

@@ -526,7 +526,7 @@ End-to-end:
 - [ ] `curl https://YOUR_DOMAIN/api/health` (on-tailnet) → `{"status":"ok"}`
 - [ ] `wscat -c wss://YOUR_DOMAIN/ws` (on-tailnet) connects and stays open
 - [ ] Simulate a device against the production broker (on-tailnet):
-      `mosquitto_pub -h TAILSCALE_IP -u backend -P 'BACKEND_PASSWORD' -t "casa/demo/luz/state" -m '{"device":"luz","state":"on"}'`
+      `mosquitto_pub -h TAILSCALE_IP -u backend -P 'BACKEND_PASSWORD' -t "home/demo/light/state" -m '{"device":"light","state":"on"}'`
       → card appears on the dashboard **without reloading**
 - [ ] ESP32 serial monitor shows `mqtt connected` (via the subnet router path)
 - [ ] Toggle on the dashboard → relay clicks → card updates within ~1s

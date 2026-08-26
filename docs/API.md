@@ -1,7 +1,7 @@
 # API Reference
 
 Base URL (local dev): `http://localhost:8080`
-Base URL (production): `https://your-domain.com` (Nginx proxies `/api` and `/ws` to the Go backend — see [deployment.md](deployment.md)).
+Base URL (production): `https://your-domain.com` (Nginx proxies `/api` and `/ws` to the Go backend — see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 All responses are JSON (`Content-Type: application/json`). CORS is restricted to the
 origin configured in `CORS_ORIGIN` (default `http://localhost:5173`).
@@ -23,7 +23,7 @@ curl http://localhost:8080/api/health
 ```
 
 **503 Service Unavailable** — server up, database down (the backend keeps serving
-while Postgres recovers; see the error strategy in [architecture.md](architecture.md)):
+while Postgres recovers; see the error strategy in [ARCHITECTURE.md](ARCHITECTURE.md)):
 
 ```json
 { "status": "degraded", "database": "down" }
@@ -48,7 +48,7 @@ curl http://localhost:8080/api/devices
   {
     "id": 1,
     "room": "demo",
-    "device": "luz",
+    "device": "light",
     "state": "on",
     "updated_at": "2026-08-05T14:30:00Z"
   }
@@ -73,7 +73,7 @@ curl http://localhost:8080/api/devices/1
 {
   "id": 1,
   "room": "demo",
-  "device": "luz",
+  "device": "light",
   "state": "on",
   "updated_at": "2026-08-05T14:30:00Z"
 }
@@ -96,7 +96,7 @@ curl http://localhost:8080/api/devices/1
 ## POST /api/devices/:id/toggle
 
 Publishes the **inverted** state of the device as an MQTT command on
-`casa/{room}/{device}/cmd` and returns immediately.
+`home/{room}/{device}/cmd` and returns immediately.
 
 ```bash
 curl -X POST http://localhost:8080/api/devices/1/toggle
@@ -108,7 +108,7 @@ curl -X POST http://localhost:8080/api/devices/1/toggle
 {
   "id": 1,
   "room": "demo",
-  "device": "luz",
+  "device": "light",
   "command": "off"
 }
 ```
@@ -141,7 +141,7 @@ confirmed state change — the exact `DeviceState` shape returned by the REST AP
 {
   "id": 1,
   "room": "demo",
-  "device": "luz",
+  "device": "light",
   "state": "off",
   "updated_at": "2026-08-05T14:31:07Z"
 }

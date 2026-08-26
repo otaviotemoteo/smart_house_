@@ -3,23 +3,23 @@
 Topic schema, payload formats, QoS, and direction for every message in the system.
 The broker is Mosquitto: anonymous on `localhost:1883` in dev
 ([mosquitto.conf](../mosquitto.conf)), authenticated in production
-([deployment.md](deployment.md)).
+([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
 ## Topic schema
 
 ```
-casa/{room}/{device}/cmd     commands   → consumed by the ESP32
-casa/{room}/{device}/state   confirmations → consumed by the backend
+home/{room}/{device}/cmd     commands   → consumed by the ESP32
+home/{room}/{device}/state   confirmations → consumed by the backend
 ```
 
 - `{room}` — logical room, e.g. `demo`, `sala`, `quarto` (≤ 50 chars, no `/`).
-- `{device}` — device name, e.g. `luz`, `ventilador` (≤ 100 chars, no `/`).
+- `{device}` — device name, e.g. `light`, `ventilador` (≤ 100 chars, no `/`).
 - Both values come from the firmware's `config.h` (`ROOM`, `DEVICE_ID`) and must
   match what the backend stores — the topic itself is the device's address.
 
-The backend subscribes once to the wildcard **`casa/+/+/state`** (`+` matches
+The backend subscribes once to the wildcard **`home/+/+/state`** (`+` matches
 exactly one level), so **new devices need zero backend changes**: flash a new
 ESP32 with a different `ROOM`/`DEVICE_ID` and it shows up on the dashboard at its
 first confirmation.
@@ -28,7 +28,7 @@ first confirmation.
 
 ## Topics in detail
 
-### `casa/{room}/{device}/cmd`
+### `home/{room}/{device}/cmd`
 
 | | |
 |---|---|
@@ -42,20 +42,20 @@ first confirmation.
 Example:
 
 ```bash
-mosquitto_pub -h localhost -t "casa/demo/luz/cmd" -m "on"
+mosquitto_pub -h localhost -t "home/demo/light/cmd" -m "on"
 ```
 
 The firmware ignores any payload that isn't exactly `on` or `off` — never guess
 with hardware.
 
-### `casa/{room}/{device}/state`
+### `home/{room}/{device}/state`
 
 | | |
 |---|---|
 | Direction | ESP32 → Backend |
 | Published by | Firmware, after actually switching the GPIO (also right after every MQTT connect) |
-| Subscribed by | Go backend via `casa/+/+/state` (QoS 1) |
-| Payload | JSON: `{"device":"luz","state":"on"}` — `state` ∈ {`on`, `off`} |
+| Subscribed by | Go backend via `home/+/+/state` (QoS 1) |
+| Payload | JSON: `{"device":"light","state":"on"}` — `state` ∈ {`on`, `off`} |
 | QoS | **0** on publish (PubSubClient only publishes at QoS 0; the QoS 1 subscription can't raise it — effective delivery is at-most-once) |
 | Retained | **Yes** — the broker keeps the last confirmation, so a restarting backend receives the current state of every device immediately |
 
@@ -73,10 +73,10 @@ contradicts the topic is logged as a firmware misconfiguration.
 
 ```
 1. POST /api/devices/1/toggle
-2. backend  → pub  casa/demo/luz/cmd    "off"          (QoS 1)
-3. esp32    ← sub  casa/demo/luz/cmd                    → digitalWrite(RELAY, LOW)
-4. esp32    → pub  casa/demo/luz/state  {"device":"luz","state":"off"}  (retained)
-5. backend  ← sub  casa/+/+/state                       → UPDATE db → WS broadcast
+2. backend  → pub  home/demo/light/cmd    "off"          (QoS 1)
+3. esp32    ← sub  home/demo/light/cmd                    → digitalWrite(RELAY, LOW)
+4. esp32    → pub  home/demo/light/state  {"device":"light","state":"off"}  (retained)
+5. backend  ← sub  home/+/+/state                       → UPDATE db → WS broadcast
 ```
 
 ---
@@ -86,7 +86,7 @@ contradicts the topic is logged as a firmware misconfiguration.
 | Client | MQTT client id | Configured in |
 |--------|----------------|---------------|
 | Go backend | `smarthome-backend` | `MQTT_CLIENT_ID` env var |
-| ESP32 | `esp32-{ROOM}-{DEVICE_ID}` (e.g. `esp32-demo-luz`) | derived in `main.cpp` |
+| ESP32 | `esp32-{ROOM}-{DEVICE_ID}` (e.g. `esp32-demo-light`) | derived in `main.cpp` |
 
 Client ids must be unique per broker — two clients sharing an id continuously
 disconnect each other (the broker drops the older session).
@@ -98,14 +98,14 @@ disconnect each other (the broker drops the older session).
 The state topic doesn't care who publishes. Fake a device from the CLI:
 
 ```bash
-make sim-on    # = mosquitto_pub -h localhost -t "casa/demo/luz/state" -m '{"device":"luz","state":"on"}'
+make sim-on    # = mosquitto_pub -h localhost -t "home/demo/light/state" -m '{"device":"light","state":"on"}'
 make sim-off   # same, state off
 ```
 
 Watch everything the broker routes (debugging):
 
 ```bash
-mosquitto_sub -h localhost -t "casa/#" -v
+mosquitto_sub -h localhost -t "home/#" -v
 ```
 
 `#` matches any number of levels — subscribe to it while clicking the dashboard

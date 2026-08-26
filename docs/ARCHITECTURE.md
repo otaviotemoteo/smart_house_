@@ -50,10 +50,10 @@ This project was built with four principles in mind:
 ```
 Browser → POST /api/devices/:id/toggle
        → Handler validates the request
-       → Handler publishes MQTT to casa/{room}/{device}/cmd
+       → Handler publishes MQTT to home/{room}/{device}/cmd
        → Mosquitto routes to the ESP32
        → ESP32 triggers GPIO → relay on/off
-       → ESP32 publishes state to casa/{room}/{device}/state
+       → ESP32 publishes state to home/{room}/{device}/state
        → Backend MQTT listener receives confirmation
        → Saves new state to PostgreSQL
        → Broadcasts via WebSocket to all clients
@@ -152,8 +152,8 @@ User         Frontend     Backend      Mosquitto     ESP32       PostgreSQL
 **Defined topics:**
 
 ```
-casa/{room}/{device}/cmd     → Backend publishes, ESP32 listens
-casa/{room}/{device}/state   → ESP32 publishes, Backend listens
+home/{room}/{device}/cmd     → Backend publishes, ESP32 listens
+home/{room}/{device}/state   → ESP32 publishes, Backend listens
 ```
 
 **Consequences:** Need to run a broker (Mosquitto) in the infra. Added to docker-compose for dev and installed directly on the VPS for production.
@@ -177,7 +177,7 @@ casa/{room}/{device}/state   → ESP32 publishes, Backend listens
 
 - **One-person personal project:** The overhead of managing 3 repos isn't justified.
 - **Atomic PRs:** If a backend change requires a frontend change (e.g., a new API field), it's 1 PR, not 2.
-- **Centralized documentation:** README, architecture.md, docker-compose — all in one place.
+- **Centralized documentation:** README, ARCHITECTURE.md, docker-compose — all in one place.
 - **Smart CI:** GitHub Actions with a `paths:` filter ensures that changing the frontend doesn't run the backend's CI.
 - **Onboarding:** Anyone clones 1 repo and has everything. `docker compose up` + `make dev` and it's running.
 
@@ -269,7 +269,7 @@ Each app is self-contained. The monorepo is organizational, not a technical coup
 - **Fixed public IP:** Included, at no extra cost.
 - **Real VPS learning:** Manually configuring security, firewall, systemd, Nginx, SSL.
 
-**Consequences:** Oracle's UI is confusing. Creating the VM may require trying different regions (availability varies). Documenting each step in `docs/deployment.md` so it can be reproduced if needed.
+**Consequences:** Oracle's UI is confusing. Creating the VM may require trying different regions (availability varies). Documenting each step in `docs/DEPLOYMENT.md` so it can be reproduced if needed.
 
 ---
 
@@ -355,7 +355,7 @@ Toggle fails               → Revert visual state + error toast
 
 The current project is a 1-device demo. But the architecture supports expansion:
 
-**Add a new device:** Create a new MQTT topic (`casa/quarto/ventilador/cmd`), add a card in the frontend, no backend change needed (the listener is generic per topic).
+**Add a new device:** Create a new MQTT topic (`home/quarto/ventilador/cmd`), add a card in the frontend, no backend change needed (the listener is generic per topic).
 
 **Multiple rooms:** The database schema already has a `room` column. The frontend can group cards by room.
 
